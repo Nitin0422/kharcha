@@ -24,7 +24,7 @@
   <h1 id="month"></h1>
   <button id="next" type="button" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
 </header>
-<main>
+<main id="add-view">
   <section aria-label="Calendar">
     <div id="weekdays" aria-hidden="true"></div>
     <div id="days"></div>
@@ -47,13 +47,23 @@
   <section id="unsent" aria-label="Not saved yet"></section>
   <button id="open-settings" class="plain" type="button">Settings</button>
 </main>
+<main id="analytics-view" hidden>
+  <div id="freshness"><p id="updated" role="status"></p><button id="refresh" class="plain" type="button">Refresh</button></div>
+  <div id="insights"></div>
+</main>
 <footer>
+  <div id="save-bar">
   <p id="status" role="status"></p>
   <div id="stale" hidden>
     <button id="stale-done" class="plain" type="button">Already in sheet</button>
     <button id="stale-send" class="plain" type="button">Send again</button>
   </div>
   <button id="save" class="primary" type="button"></button>
+  </div>
+  <nav aria-label="Views">
+    <button id="show-add" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+    <button id="show-analytics" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Analytics</button>
+  </nav>
 </footer>
 <dialog id="settings" aria-labelledby="settings-title">
   <form id="settings-form" novalidate>

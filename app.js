@@ -1,5 +1,6 @@
 import { FIRST_DAY, monthStart, weekday, toISO, fromISO, today } from './calendar.js';
-import { SAFE_RETRY_MS, parseAddress, checkConnection, sendBatch } from './sync.js';
+import { SAFE_RETRY_MS, parseAddress, checkConnection, sendBatch, fetchAnalytics } from './sync.js';
+import { renderAnalytics } from './analytics.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'kharcha';
@@ -94,7 +95,66 @@ function renderFooter() {
     : message || (n ? `${money(total(state.drafts))} in total` : 'Pick a day and add what you spent.');
 }
 
-function render() { renderCalendar(); renderUnsent(); renderFooter(); }
+function render() { renderCalendar(); renderUnsent(); renderFooter(); renderTab(); }
+
+// The last totals are kept so the tab also opens offline.
+const TOTALS_KEY = 'kharcha-analytics';
+let tab = 'add';
+let totals = JSON.parse(localStorage.getItem(TOTALS_KEY) || 'null');
+let totalsStale = false; // set after a save
+let loading = false;
+let loadError = '';
+
+function renderTab() {
+  const analytics = tab === 'analytics';
+  $('add-view').hidden = $('save-bar').hidden = analytics;
+  $('analytics-view').hidden = !analytics;
+  $('prev').classList.toggle('unseen', analytics);
+  $('next').classList.toggle('unseen', analytics);
+  $('show-add').setAttribute('aria-current', analytics ? 'false' : 'page');
+  $('show-analytics').setAttribute('aria-current', analytics ? 'page' : 'false');
+  if (!analytics) return;
+  $('month').textContent = 'Analytics';
+  const waiting = state.drafts.length + (state.batch?.entries.length || 0);
+  const when = totals && new Date(totals.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+  $('updated').textContent = [
+    loading ? (totals ? 'Updating…' : 'Loading your totals…') : loadError,
+    !loading && when ? `${loadError ? 'Showing totals from' : 'Updated'} ${when}.` : '',
+    waiting ? `${count(waiting)} not saved yet ${waiting === 1 ? "isn't" : "aren't"} included.` : '',
+  ].filter(Boolean).join(' ');
+  $('refresh').disabled = loading;
+}
+
+async function loadTotals() {
+  if (loading) return;
+  if (!state.config) return openSettings();
+  const { url } = state.config;
+  if (totals && totals.url !== url) { totals = null; $('insights').replaceChildren(); }
+  loading = true; loadError = ''; renderTab();
+  try {
+    const data = await fetchAnalytics(state.config);
+    if (state.config.url === url) {
+      totals = { url, at: Date.now(), data };
+      totalsStale = false;
+      localStorage.setItem(TOTALS_KEY, JSON.stringify(totals));
+      renderAnalytics($('insights'), data);
+    }
+  } catch (error) { loadError = error.message; }
+  loading = false; renderTab();
+}
+
+function showTab(name) {
+  if (tab === name) return;
+  tab = name;
+  render();
+  scrollTo(0, 0);
+  if (name !== 'analytics') return;
+  if (totals && totals.url === state.config?.url) renderAnalytics($('insights'), totals.data);
+  if (!totals || totals.url !== state.config?.url || totalsStale || Date.now() - totals.at > 5 * 60e3) loadTotals();
+}
+$('show-add').onclick = () => showTab('add');
+$('show-analytics').onclick = () => showTab('analytics');
+$('refresh').onclick = loadTotals;
 
 function resetForm() {
   editing = null;
@@ -188,6 +248,7 @@ async function save({ automatic = false } = {}) {
   sending = false;
   if (result === 'saved') {
     state.batch = null;
+    totalsStale = true;
     showResult(`Saved ${count(entries.length)}`, `${money(total(entries))} added to ${state.config.sheet}.`);
   } else if (result === 'rejected') {
     state.drafts = [...entries, ...state.drafts];
