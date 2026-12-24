@@ -1,4 +1,4 @@
-import { MONTHS, MONTHS_NE, monthLength, weekday, toISO, fromISO, nepaliDigits, toBS, fromBS, today } from './calendar.js';
+import { FIRST_DAY, monthStart, weekday, toISO, fromISO, today } from './calendar.js';
 import { SAFE_RETRY_MS, parseAddress, checkConnection, sendBatch } from './sync.js';
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +15,7 @@ const state = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
 const store = () => localStorage.setItem(KEY, JSON.stringify(state));
 
 let selected = today();
-let view = toBS(selected);
+let view = monthStart(selected); // first day of the month on screen
 let editing = null;
 let sending = false;
 let message = '';
@@ -29,17 +29,14 @@ const money = (n) => 'Rs. ' + n.toLocaleString('en-IN', { maximumFractionDigits:
 const total = (list) => list.reduce((sum, e) => sum + e.amount, 0);
 const count = (n) => `${n} expense${n === 1 ? '' : 's'}`;
 const english = (day, options) => new Date(day * 864e5).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options });
-const nepaliDate = (day) => { const b = toBS(day); return `${b.d} ${MONTHS[b.m - 1]}`; };
+const longDate = (day) => english(day, { weekday: 'long', day: 'numeric', month: 'long' });
 
 function renderCalendar() {
   const now = today();
-  const first = fromBS(view.y, view.m, 1);
-  const length = monthLength(view.y, view.m);
-  const short = { month: 'short', year: 'numeric' };
-  const [a, b] = [english(first, short), english(first + length - 1, short)];
-  $('month-ne').textContent = `${MONTHS_NE[view.m - 1]} ${nepaliDigits(view.y)}`;
-  $('month-en').textContent = `${MONTHS[view.m - 1]} ${view.y}, ${a === b ? a : `${a} to ${b}`}`;
-  $('prev').disabled = !toBS(first - 1);
+  const first = view;
+  const length = monthStart(view, 1) - first;
+  $('month').textContent = english(first, { month: 'long', year: 'numeric' });
+  $('prev').disabled = first <= FIRST_DAY;
   $('next').disabled = first + length > now;
 
   const waiting = new Set([...state.drafts, ...(state.batch?.entries || [])].map((e) => e.date));
@@ -47,10 +44,8 @@ function renderCalendar() {
   for (let d = 1; d <= length; d++) {
     const day = first + d - 1;
     const has = waiting.has(toISO(day));
-    const cell = el('button', { type: 'button', disabled: day > now },
-      el('span', { className: 'ne', lang: 'ne', textContent: nepaliDigits(d) }),
-      el('span', { className: 'ad', textContent: new Date(day * 864e5).getUTCDate() }));
-    cell.setAttribute('aria-label', `${nepaliDate(day)}, ${english(day, { weekday: 'long', day: 'numeric', month: 'long' })}${has ? ', has unsaved expenses' : ''}`);
+    const cell = el('button', { type: 'button', textContent: d, disabled: day > now || day < FIRST_DAY });
+    cell.setAttribute('aria-label', `${longDate(day)}${has ? ', has unsaved expenses' : ''}`);
     cell.setAttribute('aria-pressed', day === selected);
     if (day === now) cell.setAttribute('aria-current', 'date');
     cell.classList.toggle('sat', weekday(day) === 6);
@@ -60,7 +55,7 @@ function renderCalendar() {
     cells.push(cell);
   }
   $('days').replaceChildren(...cells);
-  $('day-title').textContent = `${nepaliDate(selected)}, ${english(selected, { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  $('day-title').textContent = longDate(selected);
 }
 
 function choices(box, name, values, chosen) {
@@ -75,7 +70,7 @@ function renderUnsent() {
   $('unsent').replaceChildren(...[...groups].sort(([a], [b]) => (a < b ? 1 : -1)).map(([date, list]) => {
     const day = fromISO(date);
     return el('div', { className: 'group' },
-      el('h3', {}, el('span', { textContent: `${nepaliDate(day)}, ${english(day, { day: 'numeric', month: 'short' })}` }), el('span', { textContent: money(total(list)) })),
+      el('h3', {}, el('span', { textContent: longDate(day) }), el('span', { textContent: money(total(list)) })),
       el('ul', {}, ...list.map((entry) => {
         const button = el('button', { type: 'button', onclick: () => edit(entry) },
           el('span', { className: 'what', textContent: entry.description || entry.category }),
@@ -95,7 +90,7 @@ function renderFooter() {
   $('save').disabled = sending || (!state.batch && !n);
   $('save').textContent = sending ? 'Saving…' : state.batch ? `Retry saving ${count(state.batch.entries.length)}` : n ? `Save ${count(n)}` : 'Save expenses';
   $('status').textContent = stale
-    ? `${count(state.batch.entries.length)} from an earlier try may already be in your sheet, starting with ${nepaliDate(fromISO(state.batch.entries[0].date))}. Check it first.`
+    ? `${count(state.batch.entries.length)} from an earlier try may already be in your sheet, starting with ${longDate(fromISO(state.batch.entries[0].date))}. Check it first.`
     : message || (n ? `${money(total(state.drafts))} in total` : 'Pick a day and add what you spent.');
 }
 
@@ -114,7 +109,7 @@ function edit(entry) {
   if (sending) return;
   editing = entry.id;
   selected = fromISO(entry.date);
-  view = toBS(selected);
+  view = monthStart(selected);
   $('amount').value = entry.amount;
   $('description').value = entry.description;
   choices('categories', 'category', [...new Set([...state.categories, entry.category])], entry.category);
@@ -158,7 +153,7 @@ $('delete').onclick = () => {
   store(); resetForm(); render();
 };
 
-const move = (step) => { view = toBS(step < 0 ? fromBS(view.y, view.m, 1) - 1 : fromBS(view.y, view.m, 1) + monthLength(view.y, view.m)); renderCalendar(); };
+const move = (step) => { view = monthStart(view, step); renderCalendar(); };
 $('prev').onclick = () => move(-1);
 $('next').onclick = () => move(1);
 
@@ -237,7 +232,7 @@ let lastToday = today();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   const now = today();
-  if (now !== lastToday && !editing && !$('amount').value) { selected = now; view = toBS(now); }
+  if (now !== lastToday && !editing && !$('amount').value) { selected = now; view = monthStart(now); }
   lastToday = now;
   render();
   resume();

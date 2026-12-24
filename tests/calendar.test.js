@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toBS, fromBS, fromISO, toISO, today, weekday } from '../calendar.js';
+import { FIRST_DAY, monthStart, fromISO, toISO, today, weekday } from '../calendar.js';
 
-test('known dates', () => {
-  assert.deepEqual(toBS(fromISO('2026-04-14')), { y: 2083, m: 1, d: 1 });
-  assert.deepEqual(toBS(fromISO('2026-12-16')), { y: 2083, m: 9, d: 1 });
+test('dates convert both ways', () => {
+  assert.equal(toISO(FIRST_DAY), '2026-04-14');
+  for (let day = FIRST_DAY; day < FIRST_DAY + 3000; day++) assert.equal(fromISO(toISO(day)), day);
   assert.equal(weekday(fromISO('2026-12-26')), 6);
 });
-test('every supported day converts both ways', () => {
-  let day = fromISO('2026-04-14'), n = 0;
-  for (let b; (b = toBS(day)); day++, n++) assert.equal(fromBS(b.y, b.m, b.d), day);
-  assert.equal(n, 2922);
-  assert.equal(toBS(fromISO('2026-04-13')), null);
+test('months start on the 1st, across years and leap days', () => {
+  const step = (iso, n) => toISO(monthStart(fromISO(iso), n));
+  assert.equal(step('2026-12-24'), '2026-12-01');
+  assert.equal(step('2026-12-24', 1), '2027-01-01');
+  assert.equal(step('2027-01-31', -1), '2026-12-01');
+  assert.equal(monthStart(fromISO('2028-02-10'), 1) - monthStart(fromISO('2028-02-10')), 29);
 });
 test('today changes at midnight in Nepal', () => {
   assert.equal(toISO(today(new Date('2026-12-24T18:14:59Z'))), '2026-12-24');
