@@ -1,7 +1,7 @@
 {
   "name": "Kharcha",
   "short_name": "Kharcha",
-  "description": "Add expenses to your own Google Sheet, by Nepali date.",
+  "description": "Add expenses to your own Google Sheet, day by day.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
