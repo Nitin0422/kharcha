@@ -45,3 +45,13 @@ export async function sendBatch(config, batch) {
   if (/^Error: Entry \d+:/.test(message)) return { result: 'rejected', message: `${message.replace('Error: ', '')}.` };
   return { result: 'unknown', message };
 }
+
+export async function fetchAnalytics(config) {
+  let reply;
+  try { reply = await request(config, { mode: 'analytics' }); } catch {
+    throw new Error("Couldn't reach the script. Check your internet connection.");
+  }
+  if (reply.message === 'Unauthorized') throw new Error('The script refused the token. Update it in settings.');
+  if (!reply.analytics) throw new Error("This script address doesn't support analytics yet. Use the newer address.");
+  return reply;
+}
