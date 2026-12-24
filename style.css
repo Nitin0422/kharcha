@@ -78,3 +78,8 @@ dialog::backdrop { background: rgb(0 0 0 / .75); }
 #settings-form { display: grid; gap: .875rem; }
 .note, #install-hint { font-size: 1rem; }
 #install-hint { background: var(--wash); padding: .75rem; border-radius: .375rem; }
+
+#result .actions { margin-top: 1.25rem; }
+#result p { margin-top: .5rem; overflow-wrap: anywhere; }
+#result h2 { color: var(--gold); }
+#result.failed h2 { color: var(--error); }
