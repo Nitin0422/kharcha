@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Kharcha</title>
+<meta name="description" content="Add expenses to your own Google Sheet, by Nepali date.">
+<meta name="theme-color" content="#b8102b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kharcha">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <button id="prev" type="button" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <h1><span id="month-ne" lang="ne"></span><span id="month-en"></span></h1>
+  <button id="next" type="button" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+</header>
+<main>
+  <section aria-label="Calendar">
+    <div id="weekdays" aria-hidden="true"></div>
+    <div id="days"></div>
+  </section>
+  <form id="entry" novalidate>
+    <h2 id="day-title"></h2>
+    <div class="pair">
+      <label class="amount">Amount, Rs.<input id="amount" inputmode="decimal" autocomplete="off" enterkeyhint="next"></label>
+      <label>Description<input id="description" autocomplete="off" enterkeyhint="done"></label>
+    </div>
+    <fieldset><legend>Category</legend><div id="categories" class="choices"></div></fieldset>
+    <fieldset><legend>Paid with</legend><div id="payments" class="choices"></div></fieldset>
+    <p id="entry-error" class="error" role="alert"></p>
+    <div class="actions">
+      <button id="add" class="secondary" type="submit">Add expense</button>
+      <button id="delete" class="plain danger" type="button" hidden>Delete</button>
+      <button id="cancel" class="plain" type="button" hidden>Cancel</button>
+    </div>
+  </form>
+  <section id="unsent" aria-label="Not saved yet"></section>
+  <button id="open-settings" class="plain" type="button">Settings</button>
+</main>
+<footer>
+  <p id="status" role="status"></p>
+  <div id="stale" hidden>
+    <button id="stale-done" class="plain" type="button">Already in sheet</button>
+    <button id="stale-send" class="plain" type="button">Send again</button>
+  </div>
+  <button id="save" class="primary" type="button"></button>
+</footer>
+<dialog id="settings" aria-labelledby="settings-title">
+  <form id="settings-form" novalidate>
+    <h2 id="settings-title">Connect your sheet</h2>
+    <p id="install-hint" hidden>On iPhone, first tap Share, then Add to Home Screen, and set it up in the installed app. Safari and the app don't share settings.</p>
+    <label>Script address<input id="url" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <label>Token<input id="token" type="password" autocomplete="off"></label>
+    <label>Categories, separated by commas<input id="category-list" autocomplete="off"></label>
+    <label>Payment methods, separated by commas<input id="payment-list" autocomplete="off"></label>
+    <p class="note">These stay on this phone. Expenses go only to your script.</p>
+    <p id="settings-error" class="error" role="alert"></p>
+    <div class="actions">
+      <button id="connect" class="primary" type="submit">Connect</button>
+      <button id="close-settings" class="plain" type="button">Cancel</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
