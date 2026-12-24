@@ -1,9 +1,8 @@
 // Keeps the app's own files for offline use. Change VERSION whenever a file changes.
-const VERSION = 'kharcha-2';
+const VERSION = 'kharcha-3';
 const FILES = ['./', 'app.js', 'calendar.js', 'sync.js', 'style.css', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'fonts/mukta-500-latin.woff2', 'fonts/mukta-700-latin.woff2',
-  'fonts/mukta-500-devanagari.woff2', 'fonts/mukta-700-devanagari.woff2'];
+  'fonts/mukta-500-latin.woff2', 'fonts/mukta-700-latin.woff2'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION)
