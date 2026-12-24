@@ -42,6 +42,6 @@ export async function sendBatch(config, batch) {
   if (reply.status === 'ok' && 'added' in reply) return { result: 'saved' };
   const message = String(reply.message || '');
   if (message === 'Unauthorized') return { result: 'rejected', message: 'The script refused the token. Update it in settings.' };
-  if (/^Error: Entry \d+:/.test(message)) return { result: 'rejected', message: message.replace('Error: ', '') };
+  if (/^Error: Entry \d+:/.test(message)) return { result: 'rejected', message: `${message.replace('Error: ', '')}.` };
   return { result: 'unknown', message };
 }
