@@ -40,3 +40,18 @@ export function budgetRecord(data, columns = 6) {
     }),
   };
 }
+
+// Round amounts for a chart's scale, from 0 to just above the highest value.
+export function scale(highest) {
+  const rough = Math.max(highest, 1) / 5;
+  const size = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].find((n) => n * size >= rough) * size;
+  return Array.from({ length: Math.ceil(Math.max(highest, 1) / step) + 1 }, (_, i) => i * step);
+}
+
+// 950, 9.4k, 32k, 1.2L
+export function brief(n) {
+  const cut = (v) => String(v < 10 ? Math.round(v * 10) / 10 : Math.round(v));
+  if (n >= 99500) return `${cut(n / 1e5)}L`;
+  return n >= 999.5 ? `${cut(n / 1e3)}k` : String(Math.round(n));
+}
