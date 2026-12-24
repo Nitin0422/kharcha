@@ -157,7 +157,23 @@ const move = (step) => { view = monthStart(view, step); renderCalendar(); };
 $('prev').onclick = () => move(-1);
 $('next').onclick = () => move(1);
 
-async function save() {
+function showResult(title, text, { failed = false, retry = false } = {}) {
+  const dialog = $('result');
+  if (dialog.open) dialog.close();
+  dialog.setAttribute('role', failed ? 'alertdialog' : 'dialog');
+  dialog.classList.toggle('failed', failed);
+  $('result-title').textContent = title;
+  $('result-text').textContent = text;
+  $('result-retry').hidden = !retry;
+  $('result-close').textContent = failed ? 'Close' : 'Done';
+  $('result-close').className = retry ? 'plain' : 'primary';
+  dialog.showModal();
+}
+$('result-close').onclick = () => $('result').close();
+$('result-retry').onclick = () => { $('result').close(); save(); };
+
+// `automatic` is a retry the app started itself, which shouldn't interrupt with "still not confirmed".
+async function save({ automatic = false } = {}) {
   if (sending) return;
   if (!state.config) return openSettings();
   if (!state.batch) {
@@ -173,22 +189,25 @@ async function save() {
   sending = false;
   if (result === 'saved') {
     state.batch = null;
-    message = `Saved ${count(entries.length)} to ${state.config.sheet}.`;
+    showResult(`Saved ${count(entries.length)}`, `${money(total(entries))} added to ${state.config.sheet}.`);
   } else if (result === 'rejected') {
     state.drafts = [...entries, ...state.drafts];
     state.batch = null;
-    message = `Nothing was saved. ${reason}`;
+    showResult('Nothing was saved', `${reason} Your expenses are still here, so you can fix this and save again.`, { failed: true });
   } else {
-    message = `${reason ? 'The script had a problem' : "Couldn't confirm the save"}. Your expenses are kept here, and retrying won't add them twice.`;
+    message = 'Your last save is not confirmed yet.';
+    if (!automatic) {
+      showResult("Couldn't confirm the save", `${reason ? `The script reported a problem: ${reason}` : 'Check your internet connection.'} Your expenses are kept here, and retrying now won't add them twice.`, { failed: true, retry: true });
+    }
   }
   store();
   render();
 }
-$('save').onclick = save;
+$('save').onclick = () => save();
 $('stale-send').onclick = () => { state.batch.at = Date.now(); store(); save(); };
 $('stale-done').onclick = () => { state.batch = null; message = ''; store(); render(); };
 const resume = () => {
-  if (state.batch && state.config && navigator.onLine && Date.now() - state.batch.at < SAFE_RETRY_MS) save();
+  if (state.batch && state.config && navigator.onLine && Date.now() - state.batch.at < SAFE_RETRY_MS) save({ automatic: true });
 };
 addEventListener('online', resume);
 
