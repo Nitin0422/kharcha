@@ -1,6 +1,6 @@
 // Keeps the app's own files for offline use. Change VERSION whenever a file changes.
-const VERSION = 'kharcha-5';
-const FILES = ['./', 'app.js', 'calendar.js', 'sync.js', 'style.css', 'manifest.webmanifest',
+const VERSION = 'kharcha-6';
+const FILES = ['./', 'app.js', 'calendar.js', 'sync.js', 'insights.js', 'analytics.js', 'style.css', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/mukta-500-latin.woff2', 'fonts/mukta-700-latin.woff2'];
 
