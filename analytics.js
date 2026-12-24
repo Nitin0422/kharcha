@@ -1,5 +1,5 @@
 // Draws the Analytics tab.
-import { soFar, running, spentBy, categoriesOf, monthly, budgetRecord } from './insights.js';
+import { soFar, running, spentBy, categoriesOf, monthly, budgetRecord, scale, brief } from './insights.js';
 
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -39,12 +39,12 @@ function soFarSection(data) {
 }
 
 function runningChart(current, previous) {
-  const W = 360, H = 170, bottom = 146, top = 12;
+  const W = 360, H = 190, bottom = 166, top = 10, left = 38;
   const now = running(current), before = running(previous);
   const days = Math.max(current.days, previous.days);
-  const highest = Math.max(now.at(-1), before.at(-1), 1);
-  const x = (day) => 4 + (day - 1) * ((W - 8) / (days - 1));
-  const y = (value) => bottom - (value / highest) * (bottom - top);
+  const ticks = scale(Math.max(now.at(-1), before.at(-1)));
+  const x = (day) => left + (day - 1) * ((W - 4 - left) / (days - 1));
+  const y = (value) => bottom - (value / ticks.at(-1)) * (bottom - top);
   const path = (values) => values.map((v, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)} ${y(v).toFixed(1)}`).join('');
   const cursor = svg('line', { class: 'cursor', y1: top, y2: bottom });
   const dot = svg('circle', { class: 'dot', r: 4.5 });
@@ -63,12 +63,13 @@ function runningChart(current, previous) {
   slider.oninput = show;
   show();
   return el('figure', {},
-    el('p', { className: 'legend' }, el('span', { className: 'key now', textContent: current.name }), el('span', { className: 'key before', textContent: previous.name })),
+    el('p', { className: 'legend' }, el('span', { className: 'key now', textContent: current.name }), el('span', { className: 'key before', textContent: previous.name }), el('span', { textContent: 'Amounts in Rs.' })),
     el('div', { className: 'plot' },
       svg('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' },
-        svg('line', { class: 'base', x1: 0, x2: W, y1: bottom, y2: bottom }), cursor,
+        ...ticks.flatMap((t) => [svg('line', { class: 'base', x1: left, x2: W, y1: y(t), y2: y(t) }),
+          svg('text', { x: left - 6, y: y(t) + 4.5, 'text-anchor': 'end' }, brief(t))]), cursor,
         svg('path', { class: 'before', d: path(before) }), svg('path', { class: 'now', d: path(now) }), dot,
-        svg('text', { x: 0, y: H - 4 }, 'Day 1'), svg('text', { x: W, y: H - 4, 'text-anchor': 'end' }, `Day ${days}`)),
+        svg('text', { x: left, y: H - 4 }, 'Day 1'), svg('text', { x: W, y: H - 4, 'text-anchor': 'end' }, `Day ${days}`)),
       slider),
     readout);
 }
@@ -79,11 +80,12 @@ function trendSection(data) {
   let picked = data.months.length - 1;
   const draw = (category) => {
     const list = monthly(data, category);
-    const highest = Math.max(...list.flatMap((m) => [m.spent, m.budget]), 1);
+    const ticks = scale(Math.max(...list.flatMap((m) => [m.spent, m.budget])));
+    const highest = ticks.at(-1);
     const buttons = list.map((m, i) => {
       const column = el('span', { className: 'column' }, sized(el('span', { className: 'fill' }), 'height', `${(m.spent / highest) * 100}%`));
       if (m.budget) column.append(sized(el('span', { className: 'budget' }), 'bottom', `${(m.budget / highest) * 100}%`));
-      const button = el('button', { type: 'button' }, column, el('span', { className: 'name', textContent: short(m.name) }));
+      const button = el('button', { type: 'button' }, column, el('span', { className: 'name', textContent: short(m.name) }), el('span', { className: 'value', textContent: brief(m.spent) }));
       const text = `${m.name} ${m.year}: ${money(m.spent)}${m.budget ? ` of ${money(m.budget)} budget${m.spent > m.budget ? `, ${money(m.spent - m.budget)} over` : ''}` : ', no budget set'}`;
       button.setAttribute('aria-label', text);
       button.onclick = () => { picked = i; mark(); };
@@ -94,14 +96,16 @@ function trendSection(data) {
       buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === picked));
       readout.textContent = buttons[picked].text;
     };
-    chart.replaceChildren(...buttons);
+    const axis = el('div', { className: 'axis' }, ...ticks.map((t) => sized(el('span', { textContent: brief(t) }), 'bottom', `${(t / highest) * 100}%`)));
+    axis.setAttribute('aria-hidden', 'true');
+    chart.replaceChildren(axis, ...buttons);
     mark();
   };
   const choices = el('div', { className: 'choices' }, ...['All', ...categoriesOf(data)].map((name, i) => el('label', {},
     el('input', { type: 'radio', name: 'trend', checked: i === 0, onchange: () => draw(i ? name : null) }), el('span', { textContent: name }))));
   draw(null);
   return section('Month by month', choices, readout, chart,
-    el('p', { className: 'legend' }, el('span', { className: 'key now', textContent: 'Spent' }), el('span', { className: 'key limit', textContent: 'Budget' })));
+    el('p', { className: 'legend' }, el('span', { className: 'key now', textContent: 'Spent' }), el('span', { className: 'key limit', textContent: 'Budget' }), el('span', { textContent: 'Amounts in Rs.' })));
 }
 
 function budgetSection(data) {
