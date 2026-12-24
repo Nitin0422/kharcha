@@ -123,11 +123,11 @@ function edit(entry) {
 
 $('entry').onsubmit = (event) => {
   event.preventDefault();
+  document.activeElement?.blur(); // closes the keyboard
   const text = $('amount').value.replace(/[,\s]/g, '');
   const amount = Number(text);
   if (!/^\d*\.?\d+$/.test(text) || !(amount > 0)) {
     $('entry-error').textContent = 'Enter an amount above zero.';
-    $('amount').focus();
     return;
   }
   const form = new FormData($('entry'));
@@ -142,7 +142,6 @@ $('entry').onsubmit = (event) => {
   store();
   resetForm();
   render();
-  $('amount').focus();
 };
 $('amount').onkeydown = (event) => {
   if (event.key === 'Enter') { event.preventDefault(); $('description').focus(); }
